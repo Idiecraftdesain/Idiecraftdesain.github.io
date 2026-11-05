@@ -522,11 +522,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: var(--c-text);
 }
 .brand-mark {
-  width: 34px; height: 34px;
-  color: var(--c-text);
-  transition: transform .5s var(--ease), color .3s;
+  width: auto; height: 34px;
+  object-fit: contain;
+  transition: transform .5s var(--ease), filter .3s;
 }
-.brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); color: var(--c-accent); }
+.brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
 
 .brand-text {
   display: flex;
@@ -796,8 +796,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: relative;
   z-index: 2;
 }
-.showcase-mark svg {
-  width: 46%;
+.showcase-mark img {
+  width: 74%;
   height: auto;
   filter: drop-shadow(0 12px 24px rgba(0,0,0,.4));
   animation: breathe 6s ease-in-out infinite;
@@ -805,23 +805,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes breathe {
   0%, 100% { transform: scale(1); }
   50%      { transform: scale(1.04); }
-}
-
-.showcase-title {
-  text-align: center;
-  position: relative;
-  z-index: 2;
-}
-.showcase-title strong {
-  display: block;
-  font-size: 1.22rem;
-  font-weight: 800;
-  letter-spacing: .18em;
-}
-.showcase-title span {
-  font-size: .58rem;
-  letter-spacing: .46em;
-  color: var(--c-muted);
 }
 
 .showcase-bars {

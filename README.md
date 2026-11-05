@@ -14,9 +14,30 @@ LandingPageIDIE/
 └── assets/
     ├── css/
     │   └── style.css        → semua tampilan + PALET WARNA
+    ├── image/
+    │   ├── logo-mark.png    → monogram D (header, footer, favicon)
+    │   ├── logo-full.png    → lockup lengkap (kartu showcase di hero)
+    │   ├── favicon.png      → ikon tab browser
+    │   ├── Creative_Studio.PNG
+    │   └── Rektr.PNG
     └── js/
         └── main.js          → semua interaksi
 ```
+
+### Logo
+
+Logo asli diambil dari `idiecraft2.PNG` (file 1254×1254, latar transparan),
+lalu dipotong jadi dua:
+
+| File | Isi | Dipakai di |
+|------|-----|------------|
+| `assets/image/logo-mark.png` | monogram D saja | header, footer, favicon |
+| `assets/image/logo-full.png` | D + tulisan IDIE CRAFT + DESAIN | kartu showcase di hero |
+| `assets/image/favicon.png` | monogram di atas latar ink 128×128 | ikon tab browser |
+
+Warnanya putih, jadi otomatis menyatu di atas latar gelap. Kalau mau ganti logo
+lagi, cukup timpa ketiga file itu dengan nama yang sama — HTML dan CSS tidak
+perlu disentuh.
 
 ---
 
@@ -77,14 +98,12 @@ Kalau mau latarnya diam: hapus blok `.bg-scene` di HTML, atau biarkan saja —
 
 | Lokasi | Yang diganti |
 |--------|--------------|
-| `index.html` → section CTA & footer | Nomor WhatsApp `6281234567890` → nomor asli |
-| `index.html` → footer | Email & username Instagram/TikTok |
 | `index.html` → `.work-grid` | Kartu portofolio dummy → foto karya asli |
 | `index.html` → `.slide` | Testimoni dummy → testimoni asli |
 
 ### Cara mengganti kartu portofolio dengan gambar asli
 
-Cari blok ini di `index.html`:
+Cari blok ini di `index.html` (kartu yang belum punya gambar asli):
 
 ```html
 <div class="work-thumb"><span class="work-mark">K</span></div>
@@ -93,18 +112,16 @@ Cari blok ini di `index.html`:
 Ganti jadi:
 
 ```html
-<div class="work-thumb">
-  <img src="assets/img/kopi-senja.jpg" alt="Logo Kopi Senja">
+<div class="work-thumb has-img">
+  <img src="assets/image/kopi-senja.png" alt="Logo Kopi Senja">
 </div>
 ```
 
-Lalu tambahkan di `style.css`:
+Class `has-img` bikin gambar ditampilkan utuh (bukan dipotong `cover`) dengan
+padding di dalam kartu — cocok untuk logo yang punya latar terang. Tanpa class
+itu, gambar akan mengisi penuh kartu dan pinggirnya terpotong.
 
-```css
-.work-thumb img { width: 100%; height: 100%; object-fit: cover; }
-```
-
-Buat folder `assets/img/` untuk menaruh gambarnya.
+Taruh gambarnya di `assets/image/`.
 
 ---
 
@@ -126,6 +143,7 @@ Buat folder `assets/img/` untuk menaruh gambarnya.
 - Menghormati `prefers-reduced-motion`
 - Latar aurora bergerak (violet + emas) dengan debu partikel canvas
 - Porsi warna dijaga 60 / 30 / 10
+- Logo asli (monogram D + lockup) dipasang di header, footer, showcase, dan favicon
 
 ---
 
