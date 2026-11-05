@@ -14,6 +14,7 @@
    9.  Slider testimoni
    10. Accordion FAQ
    11. Highlight menu aktif
+   12. Latar bergerak — debu partikel (canvas)
    ========================================================================== */
 
 (function () {
@@ -37,6 +38,7 @@
   const header     = $('#siteHeader');
   const progressEl = $('.scroll-progress span');
   const toTopBtn   = $('#toTop');
+  const auroraWrap = $('.bg-aurora');
 
   let lastScroll = -1;
   let ticking = false;
@@ -52,6 +54,11 @@
       const docH = document.documentElement.scrollHeight - window.innerHeight;
       const pct = docH > 0 ? (y / docH) * 100 : 0;
       progressEl.style.width = clamp(pct, 0, 100) + '%';
+    }
+
+    // aurora ikut bergeser sedikit saat scroll → kedalaman latar
+    if (auroraWrap && !reduceMotion) {
+      auroraWrap.style.setProperty('--bg-shift', clamp(y * 0.06, 0, 140).toFixed(1) + 'px');
     }
 
     // tombol ke atas muncul setelah 1 layar
@@ -186,7 +193,12 @@
     requestAnimationFrame(frame);
   }
 
-  if (counters.length && 'IntersectionObserver' in window) {
+  if (reduceMotion) {
+    // tanpa animasi: langsung tampilkan angka final, jangan tunggu observer
+    counters.forEach((el) => {
+      el.textContent = parseFloat(el.dataset.count) + (el.dataset.suffix || '');
+    });
+  } else if (counters.length && 'IntersectionObserver' in window) {
     const counterObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -401,4 +413,152 @@
 
   // jalankan sekali saat load supaya posisi awal benar
   onScrollFrame();
+
+
+  /* --------------------------------------------------------------------------
+     12. LATAR BERGERAK — DEBU PARTIKEL
+     Butiran kecil ungu + emas yang mengapung pelan. Selain bikin latar terasa
+     hidup, partikel ini yang memberi kedalaman pada aurora di belakangnya.
+     -------------------------------------------------------------------------- */
+  const dustCanvas = $('#bgDust');
+
+  if (dustCanvas && dustCanvas.getContext) {
+    const ctx = dustCanvas.getContext('2d');
+    const DUST_GOLD = '216, 196, 138';
+    const DUST_VIOLET = '143, 123, 232';
+    const DUST_PALE = '187, 174, 247';
+
+    let dpr = 1;
+    let w = 0;
+    let h = 0;
+    let motes = [];
+    let raf = null;
+    let running = false;
+
+    // pointer dipakai untuk parallax halus
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    function makeMote() {
+      // 70% violet, 30% gold — konsisten dengan porsi 60/30/10
+      const tint = Math.random() < 0.7
+        ? (Math.random() < 0.55 ? DUST_VIOLET : DUST_PALE)
+        : DUST_GOLD;
+
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 0.6 + Math.random() * 1.9,
+        vx: (Math.random() - 0.5) * 0.09,
+        vy: -0.05 - Math.random() * 0.16,
+        a: 0.15 + Math.random() * 0.5,
+        tint,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.0025 + Math.random() * 0.006,
+        depth: 0.35 + Math.random() * 0.9
+      };
+    }
+
+    function seed() {
+      // kepadatan mengikuti luas layar, dibatasi supaya HP tidak berat
+      const area = w * h;
+      const count = clamp(Math.round(area / 16000), 26, 130);
+      motes = Array.from({ length: count }, makeMote);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = dustCanvas.clientWidth || window.innerWidth;
+      h = dustCanvas.clientHeight || window.innerHeight;
+      dustCanvas.width = Math.round(w * dpr);
+      dustCanvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed();
+      draw(0);
+    }
+
+    function draw(dt) {
+      ctx.clearRect(0, 0, w, h);
+
+      pointer.x += (pointer.tx - pointer.x) * 0.05;
+      pointer.y += (pointer.ty - pointer.y) * 0.05;
+
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+
+        if (dt) {
+          m.wobble += m.wobbleSpeed * dt;
+          m.x += m.vx * dt * 0.06 + Math.cos(m.wobble) * 0.06;
+          m.y += m.vy * dt * 0.06;
+
+          // bungkus ke sisi lain saat keluar layar
+          if (m.y < -12) { m.y = h + 12; m.x = Math.random() * w; }
+          if (m.x < -12) m.x = w + 12;
+          if (m.x > w + 12) m.x = -12;
+        }
+
+        const px = m.x + pointer.x * 18 * m.depth;
+        const py = m.y + pointer.y * 18 * m.depth;
+        const alpha = m.a * (0.72 + Math.sin(m.wobble * 1.7) * 0.28);
+
+        // inti terang
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${m.tint}, ${alpha})`;
+        ctx.arc(px, py, m.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // halo lembut hanya untuk butiran besar
+        if (m.r > 1.6) {
+          const halo = ctx.createRadialGradient(px, py, 0, px, py, m.r * 6);
+          halo.addColorStop(0, `rgba(${m.tint}, ${alpha * 0.28})`);
+          halo.addColorStop(1, `rgba(${m.tint}, 0)`);
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(px, py, m.r * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    let last = 0;
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min((now - last) / 16.667, 4); // normalisasi ke 60fps
+      last = now;
+      draw(dt);
+      raf = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      if (running) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    if (!reduceMotion) {
+      start();
+
+      // hemat baterai: berhenti saat tab tidak terlihat
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else start();
+      });
+
+      if (isFinePointer) {
+        window.addEventListener('mousemove', (e) => {
+          pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+          pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+        }, { passive: true });
+      }
+    }
+  }
 })();
